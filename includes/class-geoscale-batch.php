@@ -123,6 +123,9 @@ class GeoScale_Batch {
 				$tasks_table = GeoScale_DB::get_tasks_table_name();
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->update( $tasks_table, array( 'status' => 'completed' ), array( 'id' => $task_id ) );
+				if ( class_exists( 'GeoScale_Router' ) ) {
+					GeoScale_Router::bump_cache_version();
+				}
 			}
 		}
 	}

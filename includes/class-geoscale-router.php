@@ -20,6 +20,45 @@ class GeoScale_Router {
 	public static $current_route_data = null;
 
 	/**
+	 * Holds the active virtual route slug.
+	 *
+	 * @var string
+	 */
+	public static $current_route_slug = '';
+
+	/**
+	 * Check if the current request is rendering an active GeoScale virtual route.
+	 *
+	 * @return bool
+	 */
+	public static function is_virtual_route() {
+		return ! empty( self::$current_route_slug ) && ! empty( self::$current_route_data );
+	}
+
+	/**
+	 * Get the full public URL for the currently active virtual route.
+	 *
+	 * @return string
+	 */
+	public static function get_current_url() {
+		if ( ! self::is_virtual_route() ) {
+			return '';
+		}
+		return self::get_route_url( self::$current_route_slug );
+	}
+
+	/**
+	 * Build the full public URL for any route slug using the configured URL prefix.
+	 *
+	 * @param string $slug Route slug.
+	 * @return string
+	 */
+	public static function get_route_url( $slug ) {
+		$prefix = GeoScale_Settings::get_url_prefix();
+		return user_trailingslashit( home_url( $prefix . '/' . ltrim( (string) $slug, '/' ) ) );
+	}
+
+	/**
 	 * Initialize routing hooks.
 	 */
 	public function init() {
@@ -34,8 +73,9 @@ class GeoScale_Router {
 	 * Register custom rewrite rule.
 	 */
 	public function add_rewrite_rules() {
+		$prefix = GeoScale_Settings::get_url_prefix();
 		add_rewrite_rule(
-			'^locations/([^/]+)/?$',
+			'^' . preg_quote( $prefix, '/' ) . '/([^/]+)/?$',
 			'index.php?geoscale_route=$matches[1]',
 			'top'
 		);
@@ -70,7 +110,8 @@ class GeoScale_Router {
 			return;
 		}
 
-		// Found! Store payload in memory for shortcodes.
+		// Found! Store slug and payload in memory for shortcodes and SEO tags.
+		self::$current_route_slug = $route_slug;
 		self::$current_route_data = $route_data;
 
 		// The virtual pages must return a 200 OK HTTP status code.
@@ -98,7 +139,7 @@ class GeoScale_Router {
 			// Highly optimized lookup against UNIQUE KEY index
 			$safe_table = esc_sql( $table_name );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare( "SELECT template_post_id, dynamic_data FROM `{$safe_table}` WHERE route_slug = %s AND is_active = 1 LIMIT 1", $route_slug );
+			$sql = $wpdb->prepare( "SELECT task_id, template_post_id, dynamic_data FROM `{$safe_table}` WHERE route_slug = %s AND is_active = 1 LIMIT 1", $route_slug );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
 			$route_data = $wpdb->get_row( $sql );
 
@@ -192,5 +233,44 @@ class GeoScale_Router {
 				wp_cache_delete( $cache_key, 'geoscale' );
 			}
 		}
+	}
+
+	/**
+	 * Purge object cache for all routes belonging to a campaign task.
+	 *
+	 * @param int $task_id Campaign task ID.
+	 */
+	public static function purge_task_cache( $task_id ) {
+		global $wpdb;
+		$table_name = GeoScale_DB::get_table_name();
+		$safe_table = esc_sql( $table_name );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$routes = $wpdb->get_col( $wpdb->prepare( "SELECT route_slug FROM `{$safe_table}` WHERE task_id = %d", absint( $task_id ) ) );
+
+		if ( ! empty( $routes ) ) {
+			foreach ( $routes as $slug ) {
+				$cache_key = 'geoscale_route_' . md5( $slug );
+				wp_cache_delete( $cache_key, 'geoscale' );
+			}
+		}
+
+		self::bump_cache_version();
+	}
+
+	/**
+	 * Retrieve the current object-cache version token for collection queries.
+	 *
+	 * @return string
+	 */
+	public static function get_cache_version() {
+		return (string) get_option( 'geoscale_cache_version', '1' );
+	}
+
+	/**
+	 * Bump the collection object-cache version token so cached link lists refresh cleanly.
+	 */
+	public static function bump_cache_version() {
+		update_option( 'geoscale_cache_version', (string) time() . '_' . wp_rand( 100, 999 ) );
 	}
 }

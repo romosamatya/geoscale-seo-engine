@@ -5,6 +5,7 @@ import CsvUploader from './components/CsvUploader';
 import ProgressMonitor from './components/ProgressMonitor';
 import CampaignsList from './components/CampaignsList';
 import CampaignDetails from './components/CampaignDetails';
+import SettingsPanel from './components/SettingsPanel';
 
 const App = () => {
     const dispatch = useDispatch();
@@ -40,6 +41,7 @@ const App = () => {
             <h2 className="nav-tab-wrapper" style={{ marginBottom: '20px' }}>
                 <a href="#" className={`nav-tab ${currentTab === 'campaigns' ? 'nav-tab-active' : ''}`} onClick={(e) => { e.preventDefault(); setCurrentTab('campaigns'); }}>Campaigns</a>
                 <a href="#" className={`nav-tab ${currentTab === 'upload' ? 'nav-tab-active' : ''}`} onClick={(e) => { e.preventDefault(); setCurrentTab('upload'); }}>New Upload</a>
+                <a href="#" className={`nav-tab ${currentTab === 'settings' ? 'nav-tab-active' : ''}`} onClick={(e) => { e.preventDefault(); setCurrentTab('settings'); }}>Settings &amp; SEO</a>
             </h2>
             
             <div style={{ display: 'grid', gap: '20px' }}>
@@ -47,6 +49,7 @@ const App = () => {
                 
                 {currentTab === 'campaigns' && <CampaignsList />}
                 {currentTab === 'upload' && <CsvUploader />}
+                {currentTab === 'settings' && <SettingsPanel />}
             </div>
         </div>
     );

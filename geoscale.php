@@ -3,7 +3,7 @@
  * Plugin Name: GeoScale – Programmatic SEO Engine
  * Plugin URI:  https://github.com/romosamatya/geoscale-seo-engine
  * Description: Programmatic SEO engine to generate virtual landing pages from CSV data without cluttering wp_posts.
- * Version:     1.0.0
+ * Version:     1.2.0
  * Author:      romosamatya
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Define constants.
  */
-define( 'GEOSCALE_VERSION', '1.0.0' );
+define( 'GEOSCALE_VERSION', '1.2.0' );
 define( 'GEOSCALE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GEOSCALE_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -36,10 +36,14 @@ if ( file_exists( GEOSCALE_PLUGIN_DIR . 'vendor/woocommerce/action-scheduler/act
 	require_once GEOSCALE_PLUGIN_DIR . 'vendor/woocommerce/action-scheduler/action-scheduler.php';
 }
 
+require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-settings.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-db.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-batch.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-router.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-shortcodes.php';
+require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-linking.php';
+require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-seo.php';
+require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-sitemaps.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-api.php';
 require_once GEOSCALE_PLUGIN_DIR . 'includes/class-geoscale-admin.php';
 
@@ -76,6 +80,15 @@ function geoscale_run() {
 
 	$plugin_shortcodes = new GeoScale_Shortcodes();
 	$plugin_shortcodes->init();
+
+	$plugin_linking = new GeoScale_Linking();
+	$plugin_linking->init();
+
+	$plugin_seo = new GeoScale_SEO();
+	$plugin_seo->init();
+
+	$plugin_sitemaps = new GeoScale_Sitemaps();
+	$plugin_sitemaps->init();
 
 	if ( is_admin() ) {
 		$plugin_admin = new GeoScale_Admin();

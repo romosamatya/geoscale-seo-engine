@@ -48,6 +48,19 @@ class GeoScale_API {
 			'callback'            => array( $this, 'bulk_action' ),
 			'permission_callback' => array( $this, 'permissions_check' ),
 		) );
+
+		register_rest_route( $namespace, '/settings', array(
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_settings' ),
+				'permission_callback' => array( $this, 'permissions_check' ),
+			),
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'update_settings' ),
+				'permission_callback' => array( $this, 'permissions_check' ),
+			),
+		) );
 	}
 
 	public function permissions_check() {
@@ -212,9 +225,11 @@ class GeoScale_API {
 		}
 
 		return rest_ensure_response( array(
-			'routes' => $routes,
-			'total'  => (int) $total,
-			'pages'  => ceil( $total / $per_page ),
+			'routes'     => $routes,
+			'total'      => (int) $total,
+			'pages'      => ceil( $total / $per_page ),
+			'url_prefix' => GeoScale_Settings::get_url_prefix(),
+			'site_url'   => home_url( '/' ),
 		) );
 	}
 
@@ -230,6 +245,8 @@ class GeoScale_API {
 			return new WP_Error( 'invalid_params', 'Invalid parameters.', array( 'status' => 400 ) );
 		}
 
+		GeoScale_Router::purge_task_cache( $task_id );
+
 		if ( 'delete' === $action ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->delete( $table_name, array( 'task_id' => $task_id ) );
@@ -244,5 +261,34 @@ class GeoScale_API {
 		}
 
 		return rest_ensure_response( array( 'success' => true, 'message' => $message ) );
+	}
+
+	/**
+	 * Return plugin SEO & routing settings.
+	 */
+	public function get_settings() {
+		return rest_ensure_response( array(
+			'settings'    => GeoScale_Settings::get_all(),
+			'site_url'    => home_url( '/' ),
+			'sitemap_url' => home_url( '/wp-sitemap-geoscale-1.xml' ),
+		) );
+	}
+
+	/**
+	 * Update plugin SEO & routing settings.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 */
+	public function update_settings( WP_REST_Request $request ) {
+		$params   = $request->get_json_params();
+		$updated  = GeoScale_Settings::update( is_array( $params ) ? $params : array() );
+
+		return rest_ensure_response( array(
+			'success'     => true,
+			'settings'    => $updated,
+			'site_url'    => home_url( '/' ),
+			'sitemap_url' => home_url( '/wp-sitemap-geoscale-1.xml' ),
+			'message'     => 'Settings saved successfully.',
+		) );
 	}
 }

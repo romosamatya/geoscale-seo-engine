@@ -49,8 +49,10 @@ class GeoScale_Admin {
 		);
 
 		wp_localize_script( 'geoscale-react-app', 'geoscaleApiData', array(
-			'root'  => esc_url_raw( rest_url() ),
-			'nonce' => wp_create_nonce( 'wp_rest' ),
+			'root'      => esc_url_raw( rest_url() ),
+			'nonce'     => wp_create_nonce( 'wp_rest' ),
+			'siteUrl'   => esc_url_raw( home_url( '/' ) ),
+			'urlPrefix' => GeoScale_Settings::get_url_prefix(),
 		) );
 	}
 

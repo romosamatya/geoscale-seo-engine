@@ -1,0 +1,22 @@
+name: Deploy to WordPress.org
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+      - "1.*"
+
+jobs:
+  deploy:
+    name: Deploy to WordPress.org SVN
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: WordPress Plugin Deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME || 'romosamatya' }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: geoscale-programmatic-seo-engine
+          VERSION: 1.2.0
+          ASSETS_DIR: assets

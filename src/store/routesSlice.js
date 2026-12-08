@@ -31,6 +31,8 @@ const routesSlice = createSlice({
         total: 0,
         pages: 0,
         currentPage: 1,
+        urlPrefix: 'locations',
+        siteUrl: '',
         loading: false,
         error: null,
     },
@@ -49,6 +51,8 @@ const routesSlice = createSlice({
                 state.items = action.payload.routes;
                 state.total = action.payload.total;
                 state.pages = action.payload.pages;
+                if (action.payload.url_prefix) state.urlPrefix = action.payload.url_prefix;
+                if (action.payload.site_url) state.siteUrl = action.payload.site_url;
             })
             .addCase(fetchTaskRoutes.rejected, (state, action) => {
                 state.loading = false;

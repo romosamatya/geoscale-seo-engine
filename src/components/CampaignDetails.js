@@ -6,7 +6,10 @@ import { setActiveTask, fetchTasks, bulkActionTask } from '../store/tasksSlice';
 const CampaignDetails = () => {
     const dispatch = useDispatch();
     const { activeTaskId } = useSelector(state => state.tasks);
-    const { items, total, pages, currentPage, loading } = useSelector(state => state.routes);
+    const { items, total, pages, currentPage, urlPrefix, siteUrl, loading } = useSelector(state => state.routes);
+    const { siteUrl: localizedSiteUrl, urlPrefix: localizedPrefix } = window.geoscaleApiData || { siteUrl: '', urlPrefix: 'locations' };
+    const effectivePrefix = (urlPrefix || localizedPrefix || 'locations').replace(/^\/+|\/+$/g, '');
+    const baseSiteUrl = (siteUrl || localizedSiteUrl || '').replace(/\/+$/, '');
     
     const [search, setSearch] = useState('');
 
@@ -65,14 +68,24 @@ const CampaignDetails = () => {
                         <tbody>
                             {items.length === 0 ? (
                                 <tr><td colSpan="4">No routes found.</td></tr>
-                            ) : items.map(route => (
-                                <tr key={route.id}>
-                                    <td>{route.id}</td>
-                                    <td><strong>/{route.route_slug}/</strong></td>
-                                    <td>{route.is_active === "1" ? <span style={{ color: '#00a32a' }}>Active</span> : <span style={{ color: '#d63638' }}>Inactive</span>}</td>
-                                    <td><code style={{ fontSize: '11px', background: 'transparent' }}>{JSON.stringify(route.dynamic_data).substring(0, 50)}...</code></td>
-                                </tr>
-                            ))}
+                            ) : items.map(route => {
+                                const routePath = `/${effectivePrefix}/${route.route_slug}/`;
+                                const routeHref = baseSiteUrl ? `${baseSiteUrl}${routePath}` : routePath;
+                                return (
+                                    <tr key={route.id}>
+                                        <td>{route.id}</td>
+                                        <td>
+                                            <strong>
+                                                <a href={routeHref} target="_blank" rel="noreferrer">
+                                                    {routePath}
+                                                </a>
+                                            </strong>
+                                        </td>
+                                        <td>{route.is_active === "1" ? <span style={{ color: '#00a32a' }}>Active</span> : <span style={{ color: '#d63638' }}>Inactive</span>}</td>
+                                        <td><code style={{ fontSize: '11px', background: 'transparent' }}>{JSON.stringify(route.dynamic_data).substring(0, 50)}...</code></td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
 
